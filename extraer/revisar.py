@@ -17,15 +17,15 @@ OBLIGATORIOS = {
     "video": lambda c, r, f: (c / "video.mp4").exists(),
     "hojas": lambda c, r, f: (c / "hook.jpg").exists() and (c / "hoja.jpg").exists(),
     "voz decidida": lambda c, r, f: "voz" in r,
-    "texto en pantalla": lambda c, r, f: "texto_pantalla_3s" in r,
+    "texto en pantalla": lambda c, r, f: isinstance(r.get("texto_pantalla_3s"), str) and (c / "ocr.json").exists(),
     "audio": lambda c, r, f: r.get("audio") is not None,
     "edicion": lambda c, r, f: "planos" in r and "movimiento_3s" in r,
     "fecha de publicacion": lambda c, r, f: bool(f.get("meta", {}).get("timestamp") or f.get("meta", {}).get("upload_date")),
-    "seguidores": lambda c, r, f: bool(f.get("meta", {}).get("channel_follower_count")),
     "vistas": lambda c, r, f: bool(f.get("meta", {}).get("view_count")),
     f"edad >= {EDAD_MIN_DIAS} dias": lambda c, r, f: edad_dias(f) is not None and edad_dias(f) >= EDAD_MIN_DIAS,
 }
 OPCIONALES = {
+    "seguidores": lambda c, r, f: bool(f.get("meta", {}).get("channel_follower_count")),
     "musica identificada": lambda c, r, f: bool(r.get("musica")),
     "cara medible": lambda c, r, f: r.get("cara_3s") is not None,
 }

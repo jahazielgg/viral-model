@@ -1,0 +1,79 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pulso · Contenido segundo a segundo</title>
+<style>
+:root{--dark:#102e32;--muted:#526769;--line:#d6e0dc;--jade:#007762;--clay:#ab481a;--pale:#e5f3eb}
+*{box-sizing:border-box}body{margin:0;background:#f5f6f1;color:var(--dark);font:15px/1.48 -apple-system,BlinkMacSystemFont,Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1270px;margin:auto;padding:26px 4vw 76px}header,.line,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{border-bottom:1px solid;padding:0 0 15px}header b{letter-spacing:.18em}small,.small{font-size:13px;color:var(--muted)}h1{font-size:clamp(34px,5vw,60px);line-height:1.07;letter-spacing:-.05em;margin:32px 0 12px}h2{font-size:23px;line-height:1.25;letter-spacing:-.03em;margin:0 0 8px}h3{margin:0 0 9px;font-size:16px}p{margin:7px 0 14px;max-width:86ch}a{color:var(--jade)}button,select,input{font:inherit;color:inherit;padding:8px 12px;border-radius:6px;background:white;border:1px solid #acbeba;max-width:100%}button,select{cursor:pointer}button:hover{border-color:var(--dark)}.active{background:var(--dark);color:white}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;background:var(--dark);color:white;border-radius:12px;padding:21px 25px;margin:22px 0}.kpis strong{display:block;font-size:clamp(25px,3.6vw,40px);letter-spacing:-.04em}.kpis small{color:#cce4de}
+section{background:white;padding:23px 25px;border:1px solid var(--line);border-radius:12px;margin-top:17px;min-width:0}.scroll{overflow:auto}table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}th,td{border-bottom:1px solid #e3ebe8;text-align:right;padding:10px;white-space:nowrap}th{font-size:12px;color:var(--muted);position:sticky;top:0;background:white;z-index:1}th:first-child,td:first-child{text-align:left}tr[data-id],tr[data-m]{cursor:pointer}tr[data-id]:hover,tr[data-m]:hover,.focus{background:var(--pale)}tr.focus td:first-child{box-shadow:inset 3px 0 var(--jade)}.pos{color:var(--jade)}.neg{color:var(--clay)}b{font-weight:650}nav{justify-content:start;margin:18px 0 12px}#lista{max-height:380px}.tag{font-size:11px;letter-spacing:.08em;font-weight:bold;color:var(--jade);padding-bottom:8px}.panel{display:grid;grid-template-columns:1.08fr 1fr;gap:16px}.muted{color:var(--muted)}
+canvas{width:100%;height:125px;display:block;cursor:crosshair}input[type=range]{width:100%;accent-color:var(--jade);margin:0;padding:0}#texto{min-height:150px;overflow-wrap:anywhere}.meter{display:grid;grid-template-columns:1.9fr 1fr 52px;align-items:center;gap:9px;margin:7px 0;font-size:13px}.rail{background:#eef3ef;height:9px;border-radius:3px}.rail i{display:block;height:100%;background:var(--jade);border-radius:3px}.meter.temp .rail i{background:#486cb4}.meter span:last-child{text-align:right}.sheet{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:13px}.box{background:#f3f6f4;padding:14px;border-radius:8px}.box p{margin:0 0 9px}details{margin-top:22px}summary{cursor:pointer;font-weight:600}#diagnostico{border-left:3px solid var(--jade);padding:9px 12px;margin:10px 0 0;background:#eff7f3}.link{padding:0;border:0;border-radius:0;background:transparent;text-decoration:underline;color:var(--jade)}#ficha{scroll-margin-top:14px}
+@media(max-width:850px){.panel,.sheet{grid-template-columns:1fr;gap:0}.kpis{grid-template-columns:1fr 1fr}section{padding:16px}main{padding:18px 4vw}button{font-size:14px}.box{margin:5px 0}}
+</style>
+<main><header><b>PULSO / LAB</b><small>TikTok · Corte del 16 de diciembre de 2026</small></header>
+<h1>El contenido, segundo a segundo</h1><p id="intro"></p><div class="kpis" id="kpis"></div>
+<section><div class="tag">01 · PRUEBA SOBRE LOS MISMOS VIDEOS</div><h2>¿Qué aportaron las señales temporales?</h2>
+<p class="small">Los dos modelos predicen sin conocer al autor ni sus estadísticas. Un Gini del 0 % equivale al azar. Un error típico de ×3 significa que el mayor de los dos conteos triplica al menor, sumando uno a ambos.</p>
+<div id="resultados" class="scroll"></div><p id="diagnostico"></p>
+<small>El intervalo del cambio usa 1.000 remuestreos por creador, sin volver a entrenar. Si incluye cero, la diferencia podría deberse al azar. Los errores corresponden a totales calibrados y los Gini al ranking continuo.</small></section>
+<section><h2>¿Cuántos virales aparecen entre los primeros?</h2><p class="small" id="corte"></p><div class="scroll" id="deteccion"></div><small>El azar es el número esperado al elegir la misma cantidad de videos dentro de cada grupo. Esta prueba mide la selección de videos por vistas.</small></section>
+<section><div class="tag">02 · CATÁLOGO COMPLETO</div><div class="line"><h2 id="cantidad"></h2><div class="line"><select id="universo" aria-label="Filtrar videos"><option value="todos">Todos los videos</option><option value="viral">100.000 vistas o más</option><option value="millon">Un millón o más</option><option value="propios">Tus videos</option><option value="nuevos">Referencias nuevas</option></select><input id="buscar" placeholder="Buscar creador o ID" aria-label="Buscar creador o video"></div></div>
+<nav id="metricas"></nav><p class="small">Ordenados por el resultado real de la métrica elegida. Selecciona un video para explorar su secuencia. Las dos estimaciones se generaron excluyendo a su creador.</p><div id="lista" class="scroll"></div></section>
+<section id="ficha"><div class="tag">03 · EXPLORAR UN VIDEO</div><div class="line"><h2 id="nombre"></h2><a id="ver" target="_blank" rel="noopener">Ver publicación ↗</a></div><div id="individual" class="scroll"></div><p class="small" id="ayuda"></p>
+<canvas id="curva" width="1080" height="125" aria-label="Movimiento y energía del audio por segundo"></canvas><input id="segundo" type="range" min="0" value="0" aria-label="Avanzar por el video">
+<div class="line"><b id="tiempo"></b><small><b class="pos">Verde</b> · Cambio visual &nbsp; <b style="color:#486cb4">Azul</b> · Volumen</small></div>
+<div class="sheet" id="texto"></div><small>El OCR puede equivocarse. Los conceptos indican semejanza con frases de referencia, no intención comprobada. La transcripción solo se incluye en la prueba adicional de voz.</small></section>
+<div class="panel"><section><div class="tag">04 · IMPORTANCIA SHAP</div><h2 id="tshap"></h2><div id="barras"></div><small>En azul, variables nuevas. Promedio absoluto de las contribuciones en logaritmos, calculadas fuera del entrenamiento. No indica causalidad.</small></section>
+<section><div class="tag">05 · TU CUENTA</div><h2>Comparación entre tus videos</h2><p class="small">Todos tus videos quedaron juntos en el mismo grupo de prueba. Este modelo nunca vio tus publicaciones al entrenar. La muestra es pequeña.</p><div id="cuenta" class="scroll"></div>
+<h2 style="margin-top:23px">¿Qué aportó la transcripción?</h2><p class="small" id="voznota"></p><div id="voz" class="scroll"></div></section></div>
+<details><summary>Método y exclusiones</summary>
+<p>Se usan cinco particiones por creador. Cada par del análisis general pertenece al mismo grupo de prueba y a autores diferentes. Se excluyen empates reales y un empate predicho vale medio acierto. La prueba de cuenta compara videos del mismo autor.</p>
+<p>CatBoost estima logaritmos de conteos acumulados. Cuatro particiones internas calibran la escala. No se usa el número de seguidores, la fecha, el nombre del creador, el orden de los enlaces ni los resultados del propio video como predictores. Las publicaciones tienen edades diferentes y el radar no es una muestra aleatoria de TikTok.</p>
+<p>Se extrae un fotograma por segundo, con cambios de luminosidad y audio agrupado por segundo. Se reconocen objetos en los cuatro primeros segundos y luego cada cuatro, manteniendo la última clasificación. MiniLM multilingüe interpreta bloques de tres segundos. Las palabras transcritas por Whisper se alinean según su inicio. No se mide retención real.</p>
+<div class="scroll" id="exclusiones"></div></details></main>
+<script>
+const D=__DATOS__,V=D.videos,C=D.comparacion,$=k=>document.getElementById(k),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),num=n=>Number(n).toLocaleString('es-PE',{maximumFractionDigits:1}),pct=n=>num(n)+' %',cap=s=>s[0].toUpperCase()+s.slice(1),dif=n=>(+n>0?'+':'')+num(n),cl=n=>+n>=0?'pos':'neg',td=a=>a.map(x=>'<td>'+x+'</td>').join(''),tabla=(h,r)=>'<table><thead><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+r.join('')+'</tbody></table>';
+let met='vistas',sel=V.slice().sort((a,b)=>b.m.vistas[0]-a.m.vistas[0])[0],i=0;
+$('intro').textContent='Comparación de 90 variables originales frente a 138 con secuencia visual, sonido y significado del texto en pantalla. Los resultados son retrospectivos y no equivalen a una predicción a siete días.';
+$('kpis').innerHTML=[[V.length,'videos analizados'],[new Set(V.map(v=>v.autor)).size,'creadores'],[V.filter(v=>v.m.vistas[0]>=100000).length,'con 100.000 vistas o más'],[V.filter(v=>v.m.vistas[0]>=1000000).length,'con un millón o más']].map(([n,t])=>'<div><strong>'+n+'</strong><small>'+t+'</small></div>').join('');
+if(D.deteccion.length){
+$('corte').textContent='Al revisar el 20 % superior de cada grupo de prueba, redondeando hacia arriba, se eligen '+D.deteccion[0].elegidos+' videos de '+V.length+'.';
+$('deteccion').innerHTML=tabla(['Vistas reales','Casos','Azar esperado','Detectados antes','Detectados ahora','Recuperados'],D.deteccion.map(r=>'<tr>'+td(['≥ '+num(r.umbral),r.positivos,num(r.azar),r.antes,r.despues,pct(100*r.despues/r.positivos)])+'</tr>'));
+}
+function resumen(){
+$('resultados').innerHTML=tabla(['Métrica','Gini anterior','Gini temporal','Cambio (pp)','Intervalo 95 %','Acierto','Error anterior','Error temporal'],C.map(r=>'<tr data-m="'+r.metrica+'" class="'+(r.metrica===met?'focus':'')+'">'+td([cap(r.metrica),pct(r.gini_antes),pct(r.gini_despues),'<b class="'+cl(r.cambio_pp)+'">'+dif(r.cambio_pp)+'</b>',num(r.ic_bajo)+' a '+num(r.ic_alto),pct(r.acierto),'×'+num(r.factor_antes),'×'+num(r.factor_despues)])+'</tr>'));
+let r=C.find(x=>x.metrica===met);
+$('diagnostico').textContent=cap(met)+' · '+num(r.pares)+' pares comparables. '+(r.ic_bajo>0?'El intervalo respalda una mejora del ranking.':r.ic_alto<0?'El intervalo indica un deterioro del ranking.':'No se distingue un cambio claro frente al modelo anterior.')+' El error absoluto medio pasó de '+num(r.mae_antes)+' a '+num(r.mae_despues)+'.';
+$('metricas').innerHTML=C.map(r=>'<button data-m="'+r.metrica+'" class="'+(r.metrica===met?'active':'')+'">'+cap(r.metrica)+'</button>').join('');
+let b=D.shap[met];$('tshap').textContent='15 variables · '+met;
+$('barras').innerHTML=b.map(r=>'<div class="meter '+(r.temporal==='True'?'temp':'')+'"><span>'+r.puesto+' · '+esc(r.variable.replaceAll('_',' '))+'</span><div class="rail"><i style="width:'+100*r.shap/(+b[0].shap||1)+'%"></i></div><span>'+Number(r.shap).toFixed(3)+'</span></div>').join('');
+}
+function lista(){
+let u=$('universo').value,q=$('buscar').value.trim().toLowerCase().replace(/^@/,''),rows=V.filter(v=>(v.autor+v.id).toLowerCase().includes(q)&&(u==='todos'||(u==='viral'&&v.m.vistas[0]>=100000)||(u==='millon'&&v.m.vistas[0]>=1000000)||(u==='propios'&&v.autor==='jahazielguerra')||(u==='nuevos'&&v.nueva))).sort((a,b)=>b.m[met][0]-a.m[met][0]);
+$('cantidad').textContent=rows.length+' de '+V.length+' videos';
+$('lista').innerHTML=tabla(['Autor','Publicación','Vistas reales',...(met==='vistas'?[]:[cap(met)+' reales']),'Anterior','Temporal','Diferencia','Secuencia'],rows.map(v=>{let [real,a,b]=v.m[met];return '<tr class="'+(sel===v?'focus':'')+'" data-id="'+v.id+'">'+td(['@'+esc(v.autor),esc(v.fecha),num(v.m.vistas[0]),...(met==='vistas'?[]:[num(real)]),num(a),num(b),dif(b-real),'<button class="link">'+v.pasos.length+' s ↘</button>'])+'</tr>'}));
+}
+function dibujar(){
+let c=$('curva'),ctx=c.getContext('2d'),p=sel.pasos,w=c.width,h=c.height,X=j=>j*w/Math.max(p.length-1,1);
+ctx.clearRect(0,0,w,h);ctx.fillStyle='#f2f6f5';ctx.fillRect(0,0,w,h);
+for(let [color,y] of [['#486cb4',r=>Math.max(0,(r[2]+60)/60)],['#007762',r=>Math.min(1,r[1]*3)]]){
+ctx.strokeStyle=color;ctx.lineWidth=1.8;ctx.beginPath();p.forEach((r,j)=>ctx.lineTo(X(j),h-5-y(r)*(h-10)));ctx.stroke()}
+ctx.fillStyle='#102e32';ctx.fillRect(Math.min(w-2,X(i)),0,2,h);
+let [s,m,db,txt,voz,concepto,objetos]=p[i];$('tiempo').textContent='Segundo '+s+' de '+p.length+' · '+db+' dBFS';
+$('texto').innerHTML='<div class="box"><h3>Texto detectado</h3><p>'+esc(txt||'Sin texto legible en este cuadro.')+'</p><h3>Voz</h3><p>'+esc(voz||(sel.transcripcion?'Sin palabra en este segundo.':'Sin transcripción utilizable en este corte.'))+'</p></div><div class="box"><h3>Concepto aproximado del bloque</h3><p>'+esc(concepto||'Sin coincidencia clara')+'</p><h3>Etiquetas visuales de Apple Vision</h3><p>'+esc(objetos.join(' · ')||'Sin etiquetas')+'</p></div>';
+}
+function ficha(){
+$('nombre').textContent='@'+sel.autor+' · '+sel.fecha;
+$('ver').href='https://www.tiktok.com/@'+encodeURIComponent(sel.autor)+'/video/'+encodeURIComponent(sel.id);
+$('individual').innerHTML=tabla(['Video',...C.map(r=>cap(r.metrica))],['Real','Anterior','Temporal'].map((t,j)=>'<tr>'+td([t,...C.map(r=>num(sel.m[r.metrica][j]))])+'</tr>'));
+$('ayuda').textContent='Arrastra el control o pulsa la gráfica. Los picos muestran cambios de imagen y sonido, no retención de audiencia.';
+$('segundo').max=sel.pasos.length-1;$('segundo').value=i;dibujar()
+}
+function metric(e){let r=e.target.closest('[data-m]');if(!r)return;met=r.dataset.m;resumen();lista()}
+$('resultados').onclick=metric;$('metricas').onclick=metric;$('buscar').oninput=lista;$('universo').onchange=lista;
+$('lista').onclick=e=>{let r=e.target.closest('[data-id]');if(!r)return;sel=V.find(v=>v.id===r.dataset.id);i=0;lista();ficha();$('ficha').scrollIntoView({block:'start'})};
+$('segundo').oninput=e=>{i=+e.target.value;dibujar()};$('curva').onclick=e=>{i=Math.min(sel.pasos.length-1,Math.round(e.offsetX/$('curva').clientWidth*(sel.pasos.length-1)));$('segundo').value=i;dibujar()};
+$('cuenta').innerHTML=tabla(['Métrica','Anterior','Temporal'],C.map(r=>'<tr>'+td([cap(r.metrica),pct(r.cuenta_antes),pct(r.cuenta_despues)])+'</tr>'));
+$('voznota').textContent=D.voz.length?'Gini en '+D.voz[0].n+' videos con procesamiento de voz completado. De estas, 73 tenían voz aprovechable. Se probaron las mismas publicaciones con y sin transcripción. Esta submuestra concentra publicaciones populares.':'Pendiente de prueba.';
+$('voz').innerHTML=tabla(['Métrica','Sin voz','Con voz','Cambio (pp)'],D.voz.map(r=>'<tr>'+td([cap(r.metrica),pct(r.gini_antes),pct(r.gini_despues),dif(r.cambio_pp)])+'</tr>'));
+$('exclusiones').innerHTML=tabla(['ID de publicación','Motivo'],D.exclusiones.map(r=>'<tr>'+td([r.video,esc(r.faltante)])+'</tr>'));
+resumen();lista();ficha()
+</script></html>

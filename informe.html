@@ -1,0 +1,65 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pulso · Prueba de predicción</title>
+<style>
+:root{--ink:#112c32;--muted:#506467;--line:#d2dad6;--green:#006b59;--orange:#aa411b}
+*{box-sizing:border-box}body{margin:0;background:#f4f5f0;color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1180px;margin:auto;padding:30px 4vw 64px}header,nav,.flex{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid var(--ink);padding-bottom:16px}
+b.brand{letter-spacing:.2em}small,.small{font-size:13px;color:var(--muted)}h1{font-size:clamp(35px,5vw,60px);letter-spacing:-.05em;line-height:1.05;margin:32px 0 12px}h2{font-size:21px;letter-spacing:-.03em;margin:0 0 8px}p{margin:6px 0 16px;max-width:80ch}button,select,input{font:inherit;color:inherit;padding:9px 13px;border-radius:6px;background:transparent;border:1px solid #b8c6c1}button,select{cursor:pointer}button.active{background:var(--ink);color:white;border-color:var(--ink)}button:hover{border-color:var(--ink)}nav{justify-content:start;margin:25px 0 16px;gap:7px}select{max-width:100%}
+section{background:white;padding:22px 24px;border:1px solid var(--line);border-radius:12px;margin-top:16px;min-width:0}
+.grid,.kpis{display:grid;gap:16px;grid-template-columns:1.16fr 1fr}.kpis{grid-template-columns:repeat(4,1fr);margin-top:16px;background:var(--ink);color:white;border-radius:12px;padding:24px}.kpis strong{display:block;font-size:clamp(27px,3vw,40px);letter-spacing:-.04em}.kpis small{color:#c4d8d5}.alert{border-left:3px solid var(--orange);color:#7b361e;padding:8px 12px;background:#fff4eb;margin:14px 0 0}.good{background:#e2f3e9;border-color:var(--green);color:var(--green)}
+.row{display:grid;grid-template-columns:minmax(140px,1.55fr) 1fr 45px;align-items:center;gap:8px;padding:4px 0;font-size:13px}.bar{background:#edf2ef;height:10px;border-radius:2px}.bar i{display:block;background:var(--green);height:100%}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid #e4e9e6;text-align:right;padding:10px 8px;white-space:nowrap}th{font-size:12px;color:var(--muted)}th:first-child,td:first-child{text-align:left}a{color:var(--green)}svg{width:100%;display:block}svg text{font-size:12px;fill:var(--muted)}summary{cursor:pointer;font-weight:600}details{margin-top:24px}tr.sel{font-weight:650;background:#edf5f0}footer{margin-top:26px}
+@media(max-width:820px){.grid{grid-template-columns:1fr;gap:0}.kpis{grid-template-columns:1fr 1fr}section{padding:16px}main{padding:20px 4vw}button{font-size:14px}}
+</style>
+<main><header><b class="brand">PULSO / LAB</b><small>Revisión exploratoria · 16 dic 2026</small></header>
+<p style="margin-top:22px"><a href="../temporal/informe.html"><b>Abrir el análisis actualizado de 206 videos y sus secuencias →</b></a></p><h1>¿Qué video rendirá mejor?</h1>
+<p id="intro"></p><p class="small">La calibración de cantidades se corrigió tras revisar la primera prueba. Se conservaron los árboles y el ranking original. Esta revisión necesita otra muestra para confirmar sus resultados.</p>
+<nav id="tabs"></nav>
+<div class="flex"><h2 id="head"></h2><select id="split" aria-label="Muestra"><option value="cv">Validación cruzada por creador</option><option value="reserva">Creadores reservados</option></select></div>
+<div class="kpis" id="kpis"></div><div id="nota"></div>
+<div class="grid"><section><h2>Predicción frente al resultado</h2><p class="small">Cada punto representa un video. Sobre la diagonal, el modelo subestimó el resultado. Escala logarítmica.</p><div id="graf"></div><p id="detalle" class="small"></p></section>
+<section><h2>15 variables con más peso</h2><p class="small">SHAP medio absoluto del modelo completo en validación. La última columna indica en cuántos de los cinco entrenamientos apareció entre las primeras 15.</p><div id="bars"></div></section></div>
+<section><h2>Comparación de modelos</h2><p class="small">Validación cruzada sobre el conjunto de desarrollo. El error típico compara el mayor de los dos valores con el menor, sumando uno a ambos.</p><div class="scroll" id="modelos"></div></section>
+<section><div class="flex"><h2 id="nlista">Video por video</h2><select id="universo" aria-label="Videos de la tabla"><option value="todos">Todos los videos</option><option value="viral">100.000 vistas o más</option><option value="millon">Un millón o más</option><option value="cv">Solo desarrollo</option><option value="reserva">Solo reserva</option></select><input id="filtro" placeholder="Buscar creador o ID" aria-label="Buscar creador o identificador"></div>
+<p class="small">Esta tabla incluye ambas muestras y tiene su propio filtro. Cada estimación excluye al autor del entrenamiento. Los enlaces abren la publicación en TikTok.</p><div class="scroll" style="max-height:440px" id="lista"></div></section>
+<details><summary>Cómo interpretar la prueba</summary>
+<p>El ranking usa el índice del árbol antes de convertirlo en cantidades. La calibración descuenta los desplazamientos entre grupos de entrenamiento antes de estimar la pendiente. Para cada par de videos de distintos creadores se comprueba si el pronóstico ordenó bien el resultado. Se excluyen empates reales y los pronósticos empatados suman medio acierto. Un Gini de 0 % corresponde a 50 % de acierto. La meta del 90 % exige 95 % de acierto.</p>
+<p>En desarrollo, cada par comparte el mismo modelo de prueba. La validación externa por creador tiene cinco partes. Dentro de cada entrenamiento, cuatro particiones eligen entre duración, todas las variables y las 15 primeras por SHAP. La versión completa se eligió tras un ensayo preliminar en desarrollo, antes de abrir la reserva. La calibración ajusta la escala de los conteos en logaritmos con predicciones internas fuera de muestra. Los intervalos de Gini usan 500 remuestreos por creador sin reentrenar.</p>
+<p>Los resultados de Pulso son acumulados de videos publicados en fechas distintas. El radar original estaba ordenado por vistas. La reserva se eligió entre creadores ausentes del primer ensayo, que concentraba muchas publicaciones populares. Esta reserva evalúa sobre todo la generalización a cuentas con menos vistas. Las cuentas solo se usan para separar los grupos. SHAP describe asociaciones del modelo y no demuestra causas. El intervalo de cada pronóstico procede de errores históricos y no garantiza cobertura futura.</p></details>
+<details id="excluidos"><summary>Videos excluidos</summary><div class="scroll" id="exclusiones"></div></details>
+<footer class="small">Archivo local · Las métricas de cuenta quedan fuera de los predictores.</footer></main>
+<script>
+const D=__DATOS__,M=D.meta,$=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString('es-PE',{maximumFractionDigits:1}),pct=n=>fmt(n)+' %',titulo=s=>s[0].toUpperCase()+s.slice(1),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let key='vistas',filas=[];
+const nombres={referencia:'Mediana del entrenamiento',duracion:'Solo duración',sin_panel:'Sin panel',todas:'Todas las variables',top15:'15 variables SHAP',calibrado:'Modelo completo calibrado'};
+$('intro').textContent=M.videos+' videos de '+M.autores+' creadores para desarrollo'+(D.reserva.length?' y '+M.reserva_videos+' videos de '+M.reserva_autores+' creadores en reserva':'')+'. Se estiman totales acumulados a partir del contenido. Cada métrica tiene su propio modelo.';
+if(!D.reserva.length)$('split').options[1].disabled=true;else $('split').value='cv';
+function tabla(head,rows){return '<table><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>'}
+function tr(a,sel=false){return '<tr class="'+(sel?'sel':'')+'">'+a.map(t=>'<td>'+t+'</td>').join('')+'</tr>'}
+function lista(){
+ let q=$('filtro').value.toLowerCase().replace(/^@/,''),u=$('universo').value||'todos';
+ let videos=['cv','reserva'].flatMap(g=>D[g].map(r=>({...r,grupo:g})));
+ let vistas=Object.fromEntries(videos.filter(r=>r.objetivo==='vistas').map(r=>[r.id,+r.real]));
+ let rows=videos.filter(r=>r.objetivo===key&&(r.autor+r.id).toLowerCase().includes(q)&&(u==='todos'||u===r.grupo||(u==='viral'&&vistas[r.id]>=100000)||(u==='millon'&&vistas[r.id]>=1000000))).sort((a,b)=>b.real-a.real);
+ $('nlista').textContent='Video por video · '+rows.length;
+ $('lista').innerHTML=tabla(['Autor','Muestra','Vistas reales',titulo(key)+' · real','Estimado','Diferencia','Video'],rows.map(r=>{let p=+(r.estimado??r.calibrado);return tr(['@'+esc(r.autor),r.grupo==='cv'?'Desarrollo':'Reserva',fmt(vistas[r.id]),fmt(r.real),fmt(p),fmt(p-r.real),'<a target="_blank" rel="noopener" href="https://www.tiktok.com/@'+encodeURIComponent(r.autor)+'/video/'+encodeURIComponent(r.id)+'">'+esc(r.id)+'</a>'])}))
+}
+$('universo').onchange=lista;
+function render(){
+let m=M.modelos[key],split=$('split').value,res=split==='reserva',s=res?m.reserva:m.scores.calibrado,rank=res?m.ranking_reserva:m.scores.todas;
+$('tabs').innerHTML=Object.keys(M.modelos).map(k=>'<button class="'+(key===k?'active':'')+'" data-key="'+k+'">'+titulo(k)+'</button>').join('');
+$('head').textContent=titulo(key)+' totales';
+filas=D[split].filter(r=>r.objetivo===key).map(r=>({...r,p:+(res?r.estimado:r.calibrado),real:+r.real})).sort((a,b)=>b.real-a.real);
+$('kpis').innerHTML=[['Aciertos del ranking',pct(rank.acierto),fmt(rank.pares)+' pares'],['Gini del ranking',pct(rank.gini),'IC aprox. 95 % de '+fmt(rank.inferior)+' a '+fmt(rank.superior)+' %'],['Error típico','×'+fmt(s.factor_mediano),'Factor mediano'],['Error absoluto',fmt(Math.round(s.mae)),'Promedio por video']].map(([t,n,b])=>'<div><small>'+t+'</small><strong>'+n+'</strong><small>'+b+'</small></div>').join('');
+$('nota').className='alert'+(rank.inferior>0?' good':'');
+$('nota').textContent=(rank.inferior>0?'En esta muestra el intervalo del Gini del ranking queda por encima de cero. ':rank.superior<0?'El ranking rindió por debajo del azar. ':'La prueba no demuestra una ventaja clara sobre el azar. ')+ 'Gini de las cantidades ajustadas '+pct(s.gini)+'. Modelo final de desarrollo — '+nombres[m.version]+'. '+(m.coef[0]===0?'La calibración devuelve un único valor. ': '')+(res?'El rango histórico del 80 % cubrió el '+pct(s.cobertura)+' de esta reserva. La mediana estimada fue '+fmt(s.mediana_pronostico)+' y la observada fue '+fmt(s.mediana_real)+'. El error típico de la referencia constante fue ×'+fmt(s.error_base)+'.':'');
+let max=Math.max(1,...filas.flatMap(r=>[r.real,r.p])),tope=Math.ceil(Math.log10(max+1)),u=v=>Math.log10(v+1)/tope,l=['<svg viewBox="0 0 480 410" role="img" aria-label="Comparación de totales estimados y reales">'];
+for(let i=0;i<=tope;i++){let x=62+i*383/tope,y=354-i*326/tope,t=i===0?'0':i<3?10**i:i<6?10**(i-3)+'k':10**(i-6)+'M';l.push('<path stroke="#e3e9e6" d="M62 '+y+'H445 M'+x+' 28V354"/><text x="52" y="'+(y+4)+'" text-anchor="end">'+t+'</text><text x="'+x+'" y="374" text-anchor="middle">'+t+'</text>')}
+l.push('<text x="62" y="16">Real</text><text x="253" y="403" text-anchor="middle">Estimado</text><path stroke="#6c8982" stroke-dasharray="5 5" d="M62 354L445 28"/>');
+filas.forEach((r,i)=>l.push('<circle data-i="'+i+'" cx="'+(62+u(r.p)*383)+'" cy="'+(354-u(r.real)*326)+'" r="4.2" fill="#007a68" opacity=".65"><title>@'+esc(r.autor)+' · real '+fmt(r.real)+' · estimado '+fmt(r.p)+'</title></circle>'));
+$('graf').innerHTML=l.join('')+'</svg>';$('detalle').textContent=filas.length+' videos. Pasa el cursor sobre un punto para ver las cifras.';
+$('bars').innerHTML=m.top.map((r,i)=>'<div class="row"><span>'+String(i+1).padStart(2,'0')+' · '+esc(r.variable.replaceAll('_',' '))+'</span><div class="bar" title="'+r.shap+'"><i style="width:'+100*r.shap/(m.top[0].shap||1)+'%"></i></div><span>'+r.pliegues+'/5</span></div>').join('');
+$('modelos').innerHTML=tabla(['Modelo','Acierto','Gini','Error típico','Error absoluto medio'],Object.entries(m.scores).map(([k,v])=>tr([nombres[k],pct(v.acierto),pct(v.gini),'×'+fmt(v.factor_mediano),fmt(Math.round(v.mae))],k==='calibrado')));lista()}
+$('graf').onmouseover=e=>{let r=filas[e.target.dataset.i];if(r)$('detalle').textContent='@'+r.autor+' · Real '+fmt(r.real)+' · Estimado '+fmt(r.p)};
+if(D.exclusiones?.length){$('exclusiones').innerHTML=tabla(['ID de publicación','Motivo'],D.exclusiones.map(r=>tr([esc(r.video),esc(r.faltante)])))}else $('excluidos').hidden=true;
+$('tabs').onclick=e=>{if(e.target.dataset.key){key=e.target.dataset.key;render()}};$('split').onchange=render;$('filtro').oninput=lista;render()
+</script></html>

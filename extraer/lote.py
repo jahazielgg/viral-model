@@ -33,7 +33,7 @@ def transcribir(vid, modelo):
     from faster_whisper import WhisperModel
     pcm = subprocess.run([A.FFMPEG, "-v", "error", "-i", str(vid), "-f", "s16le", "-ac", "1", "-ar", "16000", "-"], capture_output=True).stdout
     audio = np.frombuffer(pcm, np.int16).astype(np.float32) / 32768
-    _whisper = _whisper or WhisperModel(modelo, device="cpu", compute_type="int8")
+    _whisper = _whisper or WhisperModel(modelo, device="cpu", compute_type="int8", cpu_threads=3)
     segs, info = _whisper.transcribe(audio, word_timestamps=True, vad_filter=True)
     segmentos = [{"ini": round(s.start, 2), "fin": round(s.end, 2), "texto": s.text.strip(),
                   "palabras": [[round(w.start, 2), round(w.end, 2), w.word.strip()] for w in (s.words or [])]} for s in segs]
@@ -72,7 +72,7 @@ def rasgos_imagen(vid):
         "movimiento_medio": round(float(np.mean(mov)), 2) if mov else 0.0,
         "movimiento_3s": round(float(np.mean(mov[:18])), 2) if mov else 0.0,
         "cara_3s": round(cara3 / m3, 2) if hay_caras else None,
-        "texto_pantalla_3s": round(texto3 / m3, 2),
+        "densidad_texto_3s": round(texto3 / m3, 2),
         "brillo_3s": round(float(np.mean(brillo3)), 1) if brillo3 else None,
     }
 
@@ -126,11 +126,13 @@ def leer_pantalla(vid):
     return lecturas
 
 
-def completar(out, fuente):
+def completar(out, fuente, *, solo_local=False, repetir_ocr=False):
     """Agrega a un video ya procesado lo que versiones anteriores no sacaban (OCR y música)."""
     rasgos = json.loads((out / "rasgos.json").read_text(encoding="utf-8"))
     hecho = False
-    if "texto_pantalla_3s" not in rasgos and (out / "video.mp4").exists():
+    if sys.platform == "darwin" and (repetir_ocr or not (out / "ocr.json").exists()) and (out / "video.mp4").exists():
+        if isinstance(rasgos.get("texto_pantalla_3s"), (float, int)):
+            rasgos["densidad_texto_3s"] = rasgos.pop("texto_pantalla_3s")
         ocr = leer_pantalla(out / "video.mp4")
         (out / "ocr.json").write_text(json.dumps(ocr, ensure_ascii=False, indent=1), encoding="utf-8")
         inicio = " ".join(l["texto"] for l in ocr if l["t"] < 3)
@@ -138,9 +140,11 @@ def completar(out, fuente):
                        "palabras_pantalla_total": len(" ".join(l["texto"] for l in ocr).split()),
                        "cambios_texto_pantalla": len(ocr)})
         hecho = True
+    if hecho:
+        (out / "rasgos.json").write_text(json.dumps(rasgos, ensure_ascii=False, indent=1), encoding="utf-8")
     ficha = json.loads((out / "ficha.json").read_text(encoding="utf-8"))
     meta = ficha.get("meta", {})
-    if "track" not in meta and "timestamp" not in meta and not Path(fuente).is_file():
+    if not solo_local and "track" not in meta and "timestamp" not in meta and not Path(fuente).is_file():
         import yt_dlp
         with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True, "skip_download": True}) as y:
             info = y.extract_info(fuente, download=False)
@@ -158,10 +162,10 @@ def completar(out, fuente):
     return hecho
 
 
-def procesar(fuente, modelo):
+def procesar(fuente, modelo, *, complementos=True):
     out = A.CACHE / hashlib.sha1(fuente.encode()).hexdigest()[:10]
     if (out / "rasgos.json").exists():
-        return out, ("completado" if completar(out, fuente) else "ya estaba")
+        return out, ("completado" if complementos and completar(out, fuente) else "ya estaba")
     out.mkdir(parents=True, exist_ok=True)
     if Path(fuente).is_file():
         vid = out / "video.mp4"
@@ -195,7 +199,8 @@ def procesar(fuente, modelo):
               "primera_palabra_s": ficha["primera_palabra_s"], "idioma": tr["idioma"],
               **rasgos_imagen(vid), **rasgos_audio(audio)}
     (out / "rasgos.json").write_text(json.dumps(rasgos, ensure_ascii=False, indent=1), encoding="utf-8")
-    completar(out, fuente)
+    if complementos:
+        completar(out, fuente)
     return out, "listo"
 
 

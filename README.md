@@ -38,6 +38,8 @@ palabra) y `rasgos.json`:
 | `voz`, `palabras_por_min`, `primera_palabra_s`, `idioma` | Lo hablado |
 | `movimiento_medio`, `movimiento_3s` | Cuánto cambia la imagen |
 | `cara_3s`, `texto_pantalla_3s`, `brillo_3s` | Qué se ve en el gancho |
+| `texto_pantalla_3s`, `palabras_pantalla_3s`, `palabras_pantalla_total`, `cambios_texto_pantalla` | El texto escrito en pantalla (OCR de Apple Vision; detalle con tiempos en `ocr.json`) |
+| `musica`, `artista_musica` | El sonido del video según TikTok |
 | `primer_sonido_s`, `audio_silencio_pct`, `volumen_2s_db`, `variacion_volumen_db`, `tempo_bpm`, `planitud_espectral` | El audio como datos |
 
 Si un video no se puede descargar queda en `salida/fallos.json` y el lote sigue. No se evaden

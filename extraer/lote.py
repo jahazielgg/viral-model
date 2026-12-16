@@ -97,10 +97,71 @@ def rasgos_audio(audio):
     }
 
 
+MOMENTOS_OCR = [0, 0.5, 1, 1.5, 2, 3, 4, 5]  # el gancho en detalle; luego uno cada 2 s
+
+
+def leer_pantalla(vid):
+    """Texto sobrepuesto con tiempos (OCR de Apple Vision, local en macOS)."""
+    import cv2
+    from ocrmac import ocrmac
+    from PIL import Image
+    cap = cv2.VideoCapture(str(vid))
+    fps = cap.get(cv2.CAP_PROP_FPS) or 30
+    dur = cap.get(cv2.CAP_PROP_FRAME_COUNT) / fps
+    tiempos = MOMENTOS_OCR + [t for t in np.arange(7, dur, 2)]
+    lecturas, previo = [], None
+    for t in tiempos:
+        if t >= dur:
+            break
+        cap.set(cv2.CAP_PROP_POS_MSEC, t * 1000)
+        ok, f = cap.read()
+        if not ok:
+            continue
+        img = Image.fromarray(cv2.cvtColor(f, cv2.COLOR_BGR2RGB))
+        res = ocrmac.OCR(img, language_preference=["es-ES", "en-US"]).recognize()
+        texto = " ".join(r[0] for r in res if r[1] >= 0.5).strip()
+        if texto and texto != previo:  # solo cuando cambia lo escrito
+            lecturas.append({"t": round(float(t), 2), "texto": texto})
+        previo = texto or previo
+    return lecturas
+
+
+def completar(out, fuente):
+    """Agrega a un video ya procesado lo que versiones anteriores no sacaban (OCR y música)."""
+    rasgos = json.loads((out / "rasgos.json").read_text(encoding="utf-8"))
+    hecho = False
+    if "texto_pantalla_3s" not in rasgos and (out / "video.mp4").exists():
+        ocr = leer_pantalla(out / "video.mp4")
+        (out / "ocr.json").write_text(json.dumps(ocr, ensure_ascii=False, indent=1), encoding="utf-8")
+        inicio = " ".join(l["texto"] for l in ocr if l["t"] < 3)
+        rasgos.update({"texto_pantalla_3s": inicio, "palabras_pantalla_3s": len(inicio.split()),
+                       "palabras_pantalla_total": len(" ".join(l["texto"] for l in ocr).split()),
+                       "cambios_texto_pantalla": len(ocr)})
+        hecho = True
+    ficha = json.loads((out / "ficha.json").read_text(encoding="utf-8"))
+    meta = ficha.get("meta", {})
+    if "track" not in meta and "timestamp" not in meta and not Path(fuente).is_file():
+        import yt_dlp
+        with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True, "skip_download": True}) as y:
+            info = y.extract_info(fuente, download=False)
+        for k in ("track", "artist", "album", "timestamp", "channel_follower_count"):
+            if info.get(k) is not None:
+                meta[k] = info[k]
+        meta["track"] = meta.get("track") or ""  # marca que ya se consultó
+        ficha["meta"] = meta
+        (out / "ficha.json").write_text(json.dumps(ficha, ensure_ascii=False, indent=1), encoding="utf-8")
+        hecho = True
+    if hecho:
+        rasgos["musica"] = meta.get("track") or None
+        rasgos["artista_musica"] = meta.get("artist") or None
+        (out / "rasgos.json").write_text(json.dumps(rasgos, ensure_ascii=False, indent=1), encoding="utf-8")
+    return hecho
+
+
 def procesar(fuente, modelo):
     out = A.CACHE / hashlib.sha1(fuente.encode()).hexdigest()[:10]
     if (out / "rasgos.json").exists():
-        return out, "ya estaba"
+        return out, ("completado" if completar(out, fuente) else "ya estaba")
     out.mkdir(parents=True, exist_ok=True)
     if Path(fuente).is_file():
         vid = out / "video.mp4"
@@ -134,6 +195,7 @@ def procesar(fuente, modelo):
               "primera_palabra_s": ficha["primera_palabra_s"], "idioma": tr["idioma"],
               **rasgos_imagen(vid), **rasgos_audio(audio)}
     (out / "rasgos.json").write_text(json.dumps(rasgos, ensure_ascii=False, indent=1), encoding="utf-8")
+    completar(out, fuente)
     return out, "listo"
 
 
@@ -144,7 +206,7 @@ def empaquetar(carpetas):
             if not (c / "rasgos.json").exists():
                 continue
             jl.write(json.dumps({"carpeta": c.name, **json.loads((c / "rasgos.json").read_text(encoding="utf-8"))}, ensure_ascii=False) + "\n")
-            for n in ("ficha.json", "rasgos.json", "hook.jpg", "hoja.jpg", "portada.jpg"):
+            for n in ("ficha.json", "rasgos.json", "ocr.json", "hook.jpg", "hoja.jpg", "portada.jpg"):
                 if (c / n).exists():
                     z.write(c / n, f"{c.name}/{n}")
         z.write(SALIDA / "lote.jsonl", "lote.jsonl")
@@ -163,7 +225,7 @@ def main():
             c, estado = procesar(f, a.modelo)
             carpetas.append(c)
             print(f"[{n}/{len(fuentes)}] {estado} {f}", flush=True)
-            if estado == "listo" and not Path(f).is_file():
+            if estado in ("listo", "completado") and not Path(f).is_file():
                 time.sleep(a.pausa)
         except Exception as e:  # un video malo no detiene el lote
             fallos.append({"fuente": f, "error": str(e)[:300]})

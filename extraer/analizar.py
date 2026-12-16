@@ -33,7 +33,7 @@ def descargar(url, out):
         vid = vid.rename(out / "video.mp4")
     keys = ["title", "description", "uploader", "uploader_id", "channel", "extractor_key", "duration",
             "view_count", "like_count", "comment_count", "repost_count", "upload_date", "webpage_url",
-            "channel_follower_count"]
+            "channel_follower_count", "track", "artist", "album", "timestamp"]
     meta = {k: info.get(k) for k in keys if info.get(k) is not None}
     meta["hashtags"] = re.findall(r"#\w+", (info.get("description") or "") + " " + (info.get("title") or ""))
     return vid, meta

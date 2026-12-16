@@ -3,3 +3,5 @@ faster-whisper
 librosa
 opencv-python<5
 numpy
+ocrmac; sys_platform == "darwin"
+pillow

@@ -1,0 +1,5 @@
+yt-dlp
+faster-whisper
+librosa
+opencv-python<5
+numpy
